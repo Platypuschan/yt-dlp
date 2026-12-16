@@ -6,6 +6,10 @@ ARG WEBUI_REF
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN git clone --depth 1 --branch "${WEBUI_REF}" https://github.com/marcopiovanello/yt-dlp-web-ui /usr/src/yt-dlp-webui
 
+COPY patches/metadata_cookies.go /usr/src/yt-dlp-webui/server/internal/metadata/cookies_patch.go
+RUN sed -i 's|exec.Command(config.Instance().Paths.DownloaderPath, url, "-J")|exec.Command(config.Instance().Paths.DownloaderPath, metadataArgs(url)...)|' /usr/src/yt-dlp-webui/server/internal/metadata/fetchers.go \
+ && grep -q 'metadataArgs(url)' /usr/src/yt-dlp-webui/server/internal/metadata/fetchers.go
+
 FROM node:24-slim AS ui
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
