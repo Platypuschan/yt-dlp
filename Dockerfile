@@ -9,6 +9,9 @@ RUN git clone --depth 1 --branch "${WEBUI_REF}" https://github.com/marcopiovanel
 COPY patches/metadata_cookies.go /usr/src/yt-dlp-webui/server/internal/metadata/cookies_patch.go
 RUN sed -i 's|exec.Command(config.Instance().Paths.DownloaderPath, url, "-J")|exec.Command(config.Instance().Paths.DownloaderPath, metadataArgs(url)...)|' /usr/src/yt-dlp-webui/server/internal/metadata/fetchers.go \
  && grep -q 'metadataArgs(url)' /usr/src/yt-dlp-webui/server/internal/metadata/fetchers.go
+# Upstream-Sanitizer lehnt das vom Frontend gesendete "--cookies=cookies.txt" ab; Start() scheitert dann still (Download bleibt "pending")
+RUN sed -i 's|^var allowedFlags = map\[string\]bool{|&\n\t"--cookies=cookies.txt": true,|' /usr/src/yt-dlp-webui/server/internal/downloaders/utils.go \
+ && grep -q '"--cookies=cookies.txt": true' /usr/src/yt-dlp-webui/server/internal/downloaders/utils.go
 
 FROM node:24-slim AS ui
 ENV PNPM_HOME="/pnpm"
